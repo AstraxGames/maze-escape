@@ -1,7 +1,7 @@
 {
   "name": "maze-escape",
   "productName": "Maze Escape",
-  "version": "1.7.0",
+  "version": "2.0.0",
   "description": "3D Multiplayer Maze Escape game",
   "author": "AstraX Games",
   "main": "main.js",
@@ -26,23 +26,23 @@
         "releaseType": "draft"
       }
     ],
-   "win": {
-  "target": "nsis",
-  "icon": "icon.ico",
-  "requestedExecutionLevel": "asInvoker"
-},
-"nsis": {
-  "oneClick": false,
-  "allowToChangeInstallationDirectory": true,
-  "perMachine": false,
-  "shortcutName": "Maze Escape",
-  "createDesktopShortcut": true,
-  "createStartMenuShortcut": true,
-  "uninstallDisplayName": "Maze Escape"
-  }
- },
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "shortcutName": "Maze Escape",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "uninstallDisplayName": "Maze Escape"
+    }
+  },
   "devDependencies": {
-    "electron": "^34.0.0",
+    "electron": "^45.5.0",
     "electron-builder": "^26.15.3"
   },
   "dependencies": {

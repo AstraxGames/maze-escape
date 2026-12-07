@@ -14,7 +14,24 @@ const databaseURL = process.env.FIREBASE_DATABASE_URL ||
 const credential = cert(account);
 initializeApp({credential,databaseURL});
 const db = getDatabase();
-const {access_token} = await credential.getAccessToken();
+// Bound the complete run: if a Firebase request stalls, fail visibly rather
+// than consuming the entire GitHub Actions ten-minute timeout.
+const hardStop = setTimeout(() => {
+  console.error('[Maze Escape] Cleaner exceeded 150 seconds. Check Firebase credentials/connectivity.');
+  process.exit(1);
+}, 150000);
+hardStop.unref();
+let oauthTimer;
+let access_token;
+try {
+  ({access_token} = await Promise.race([
+    credential.getAccessToken(),
+    new Promise((_,reject) => {
+      oauthTimer = setTimeout(()=>reject(new Error('Firebase OAuth request timed out')),15000);
+    })
+  ]));
+} finally { clearTimeout(oauthTimer); }
+console.log('[Maze Escape] Firebase credential acquired. Starting shallow paint scan.');
 const BASE='session/worlds';
 const NOW=Date.now();
 const BUCKET_MS=300000;
@@ -30,8 +47,11 @@ const live = p => {
 const hasLive = players => Object.values(players || {}).some(live);
 async function shallow(path){
   const uri=databaseURL.replace(/\/$/,'')+'/'+path.split('/').map(encodeURIComponent).join('/')+
-    '.json?shallow=true&access_token='+encodeURIComponent(access_token);
-  const res=await fetch(uri,{headers:{accept:'application/json'}});
+    '.json?shallow=true';
+  const res=await fetch(uri,{
+    headers:{accept:'application/json',authorization:'Bearer '+access_token},
+    signal: AbortSignal.timeout(12000)
+  });
   if(!res.ok)throw new Error('RTDB shallow read '+res.status+': '+path);
   const data=await res.json();
   return data && typeof data==='object'?Object.keys(data):[];
@@ -46,10 +66,13 @@ async function removeOldRun(room,runId){
   if(session?.id===runId && session.closed!==true)return;
   await room.child('sprays/v2').update({[`data/${runId}`]:null,[`index/${runId}`]:null});
 }
-let rooms=0,empty=0,buckets=0,ghosts=0,oldRuns=0,legacy=0;
-for(const roomId of await shallow(BASE)){
+let rooms=0,empty=0,buckets=0,ghosts=0,oldRuns=0,legacy=0,failures=0;
+const allRooms=await shallow(BASE);
+console.log(`[Maze Escape] ${allRooms.length} room namespace(s) found.`);
+for(const roomId of allRooms){
   if(!safe(roomId))continue;
   rooms++;
+  console.log(`[Maze Escape] Checking room ${rooms}: ${roomId}`);
   const room=db.ref(`${BASE}/${roomId}`);
   const playersRef=room.child('players');
   let players=(await playersRef.get()).val()||{};
@@ -131,3 +154,8 @@ for(const roomId of await shallow(BASE)){
   }
 }
 console.log(`[Maze Escape] ${rooms} rooms checked; ${empty} empty run(s), ${oldRuns} old run(s), ${buckets} >24h buckets, ${ghosts} stale players, ${legacy} legacy spray groups handled.`);
+clearTimeout(hardStop);
+if (process.env.MAZE_TEST_MODE !== '1') {
+  db.goOffline();
+  process.exit(0);
+}

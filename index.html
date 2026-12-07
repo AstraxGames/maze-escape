@@ -1213,7 +1213,7 @@ img {
                         <div class="gta-menu-header">Credits</div>
                         <div class="text-center p-8 flex-grow flex flex-col justify-center">
                             <h1 class="text-3xl md:text-4xl font-black text-white mb-2 tracking-wider">MAZE ESCAPE</h1>
-                            <p class="text-gray-400 font-bold mb-6 text-lg">v1.7.0</p>
+                            <p class="text-gray-400 font-bold mb-6 text-lg">v2.0.0</p>
                             <p class="text-gray-300 font-bold mb-2">Developed by</p>
                             <h2 class="text-2xl font-black text-cyan-400 mb-8 tracking-widest">ASTRAX</h2>
                         </div>
@@ -1620,9 +1620,9 @@ img {
 
 
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getDatabase, ref, set, get, update, push, onValue, onChildAdded, onChildRemoved, onDisconnect, remove, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+        import { getDatabase, ref, set, get, update, push, onValue, onChildAdded, onChildRemoved, onDisconnect, remove, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js";
         
         window.FB = { initializeApp, getAuth, signInAnonymously, onAuthStateChanged, getDatabase, ref, set, get, update, push, onValue, onChildAdded, onChildRemoved, onDisconnect, remove, serverTimestamp, runTransaction };
     </script>
@@ -1640,7 +1640,52 @@ img {
     }
 
     let isDeveloper = false;
+    let lastDeveloperCheck = 0;
     let isFlyMode = false;
+    const ASTRAX_ROLES_ENDPOINT = 'https://astrax-auth.ranjanroushan5.workers.dev';
+
+    function applyVerifiedDeveloperUI() {
+        for (const id of ['dev-badge','dev-broadcast-panel','dev-msg-indicator',
+            'dev-pause-controls','btn-dev-instant-win']) {
+            const element=document.getElementById(id);
+            if(element) element.classList.toggle('hidden',!isDeveloper);
+        }
+        if(!isDeveloper && isFlyMode){
+            isFlyMode=false;
+            const indicator=document.getElementById('dev-hud-fly-indicator');
+            if(indicator)indicator.classList.add('hidden');
+        }
+    }
+    async function refreshDeveloperRole() {
+        const session=localStorage.getItem('ax_session');
+        const uid=localStorage.getItem('ax_uid');
+        const requestStarted=Date.now();
+        if(!session || !uid){isDeveloper=false;applyVerifiedDeveloperUI();return false;}
+        const ctrl=new AbortController();
+        const timer=setTimeout(()=>ctrl.abort(),5000);
+        try {
+            const response=await fetch(ASTRAX_ROLES_ENDPOINT,{
+                method:'POST',cache:'no-store',signal:ctrl.signal,
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({action:'get_my_roles',sessionToken:session})
+            });
+            const data=await response.json();
+            if(localStorage.getItem('ax_session')!==session)return false;
+            isDeveloper=!!(response.ok && data.success && String(data.uid)===uid &&
+                Array.isArray(data.roles) && data.roles.includes('developer'));
+        } catch(error) {
+            console.warn('[Maze Escape] Developer role verification unavailable:',error);
+            isDeveloper=false;
+        } finally {clearTimeout(timer);lastDeveloperCheck=requestStarted;applyVerifiedDeveloperUI();}
+        return isDeveloper;
+    }
+    window.addEventListener('focus',()=>{
+        if(Date.now()-lastDeveloperCheck>60000)refreshDeveloperRole().catch(()=>{});
+    });
+    window.addEventListener('storage',(event)=>{
+        if(event.key==='ax_session'||event.key==='ax_uid')
+            refreshDeveloperRole().catch(()=>{});
+    });
     let camAzimuth = Math.PI, camElevation = -0.15, mouseSensitivity = 0.002;
 
     // Detect current touch-first phones/tablets including modern iPads reporting Macintosh UA.
@@ -1683,7 +1728,7 @@ img {
         if(!db||!window.FB||!currentUser)return gtaNotify('Connect to the online server to submit a report.',true);
         try {
             const report=window.FB.push(window.FB.ref(db,'support/reports'));
-            await window.FB.set(report,{description:body,uid:myDBUid,gameVersion:'1.6.1-release',createdAt:Date.now()});
+            await window.FB.set(report,{description:body,uid:myDBUid,gameVersion:'2.0.0',createdAt:Date.now()});
             input.value='';gtaNotify('Report submitted. Thank you.');
         } catch(e) {
             console.warn('[Maze Escape] Support report rejected by Firebase rules:',e);
@@ -1789,6 +1834,7 @@ localStorage.setItem('ax_email', data.email);
                 // Migrate an original device's existing Firebase/local campaign save,
                 // or restore the authoritative AstraX cloud save on a fresh device.
                 await loadAstraXCloudProgress({ allowLegacyMigration: !previouslyLinkedUid || previouslyLinkedUid === String(data.uid) });
+                await refreshDeveloperRole();
                 
                 // 3. Force sync the true identity to Firebase so everyone in the multiplayer room sees the change instantly
                 if (myDBUid && db && window.FB) {
@@ -2282,7 +2328,67 @@ localStorage.setItem('ax_email', data.email);
         }
     }
 
+    // Portal SSO. Same-origin website login already shares ax_session. If Maze Escape
+    // was opened on its separate official subdomain, request an authenticated token
+    // only from its opener, then VERIFY it with the Cloudflare Worker before use.
+    async function acceptAstraXPortalSession() {
+        if (localStorage.getItem('ax_session') || !window.opener) return false;
+        const trustedOrigins = new Set([
+            location.origin, 'https://astraxgames.com', 'https://www.astraxgames.com'
+        ]);
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        const nonce = Array.from(bytes, x => x.toString(16).padStart(2,'0')).join('');
+        const received = await new Promise(resolve => {
+            let settled = false;
+            const finish = value => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                window.removeEventListener('message', onMessage);
+                resolve(value);
+            };
+            const onMessage = event => {
+                if (event.source !== window.opener || !trustedOrigins.has(event.origin) ||
+                    event.data?.type !== 'ASTRAX_MAZE_SSO_RESPONSE_V1' ||
+                    event.data.nonce !== nonce) return;
+                const token = String(event.data.sessionToken || '');
+                const uid = String(event.data.uid || '');
+                if (!/^[a-f0-9]{64}$/.test(token) || !/^\d{6}$/.test(uid)) return;
+                finish({token,uid});
+            };
+            window.addEventListener('message', onMessage);
+            const timer = setTimeout(() => finish(null), 1300);
+            for (const origin of trustedOrigins) {
+                try { window.opener.postMessage({type:'ASTRAX_MAZE_SSO_REQUEST_V1',nonce},origin); }
+                catch (_) { /* opener navigated away */ }
+            }
+        });
+        if (!received) return false;
+        try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 4000);
+            let response;
+            try {
+                response = await fetch(ASTRAX_PROGRESS_ENDPOINT, {
+                    method:'POST', cache:'no-store',signal:ctrl.signal,
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({action:'get_game_progress',sessionToken:received.token})
+                });
+            } finally { clearTimeout(timer); }
+            const verified = await response.json();
+            if (!response.ok || !verified.success || String(verified.uid) !== received.uid) return false;
+            localStorage.setItem('ax_uid',received.uid);
+            localStorage.setItem('ax_session',received.token);
+            return true;
+        } catch (error) {
+            console.warn('[Maze Escape] Portal SSO validation failed:',error);
+            return false;
+        }
+    }
+
     async function loadUserProfile() {
+        if (await acceptAstraXPortalSession()) await syncAstraXIdentity();
         const userRef = window.FB.ref(db, 'users/' + myDBUid + '/profile');
         const localLevelBeforeLoad = numericGameLevel(localStorage.getItem('maze_escape_level'));
         const snap = await window.FB.get(userRef);
@@ -2350,6 +2456,8 @@ localStorage.setItem('ax_email', data.email);
         if (localStorage.getItem('ax_uid') && localStorage.getItem('ax_session')) {
             await loadAstraXCloudProgress({allowLegacyMigration:mayMigrateOriginalProfile});
         }
+        // Role verification must NEVER block gameplay startup when the Worker is slow.
+        refreshDeveloperRole().then(() => updateProfileUI()).catch(() => {});
         updateProfileUI();
         listenForFriends();
         setMyStatus('Online');
@@ -2431,18 +2539,12 @@ localStorage.setItem('ax_email', data.email);
         document.getElementById('name-changes-left').innerText = userProfile.changesLeft;
         document.getElementById('edit-pfp').src = userProfile.pfp;
 
-        if (isDeveloper) {
-            document.getElementById('dev-badge').classList.remove('hidden');
-            document.getElementById('dev-broadcast-panel').classList.remove('hidden');
-            document.getElementById('dev-msg-indicator').classList.remove('hidden');
-            document.getElementById('dev-pause-controls').classList.remove('hidden');
-            document.getElementById('btn-dev-instant-win').classList.remove('hidden');
-        }
+        applyVerifiedDeveloperUI();
 
         const axUid = localStorage.getItem('ax_uid');
         if(axUid) {
             const hasCloudSession = !!localStorage.getItem('ax_session');
-            document.getElementById('ax-status').innerText = (hasCloudSession ? (cloudGameSaveReady ? "Cloud Save Active • UID " : "AstraX linked • Cloud Save Unavailable • UID ") : "RE-LOGIN REQUIRED FOR CLOUD SAVE • UID ") + axUid + " • " + maskProfileEmail(localStorage.getItem('ax_email')) + (userProfile.isSupporter ? " • ★ SUPPORTER" : "");
+            document.getElementById('ax-status').innerText = (hasCloudSession ? (cloudGameSaveReady ? "Cloud Save Active • UID " : "AstraX linked • Cloud Save Unavailable • UID ") : "SIGN IN ON ASTRAX GAMES AGAIN TO ENABLE CLOUD SAVE • UID ") + axUid + " • " + maskProfileEmail(localStorage.getItem('ax_email')) + (userProfile.isSupporter ? " • ★ SUPPORTER" : "");
             document.getElementById('ax-status').className = "profile-cloud-status text-green-300";
             const identityState = document.getElementById('profile-identity-state');
             if (identityState) identityState.innerText = userProfile.isSupporter ? 'Cloud linked • Supporter' : 'Cloud account linked';
@@ -2497,20 +2599,26 @@ localStorage.setItem('ax_email', data.email);
     };
 
     window.sendGlobalBroadcast = async () => {
-        if (!isDeveloper || !db || !window.FB) return;
-        const title = document.getElementById('dev-broadcast-title').value.trim();
-        const body = document.getElementById('dev-broadcast-body').value.trim();
-        if (!title || !body) return gtaNotify("Please enter title and broadcast message", true);
-
-        await window.FB.set(window.FB.ref(db, 'global_notices/latest'), {
-            title: title,
-            body: body,
-            ts: Date.now()
-        });
-
-        document.getElementById('dev-broadcast-title').value = '';
-        document.getElementById('dev-broadcast-body').value = '';
-        gtaNotify("📢 Global Announcement Published to All Players!");
+        if(!await refreshDeveloperRole())return gtaNotify('Developer authorization required.',true);
+        const title=document.getElementById('dev-broadcast-title').value.trim();
+        const body=document.getElementById('dev-broadcast-body').value.trim();
+        if(title.length<3 || body.length<3)return gtaNotify('Enter a title and announcement.',true);
+        const pin=window.prompt('Developer confirmation PIN (not saved):');
+        if(!pin)return;
+        try {
+            const response=await fetch(ASTRAX_ROLES_ENDPOINT,{
+                method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({action:'developer_announcement',
+                  sessionToken:localStorage.getItem('ax_session'),developerPin:pin,title,body})
+            });
+            const result=await response.json();
+            if(!response.ok||!result.success)throw new Error(result.error||'Broadcast failed');
+            document.getElementById('dev-broadcast-title').value='';
+            document.getElementById('dev-broadcast-body').value='';
+            gtaNotify('Announcement published to all players.');
+        } catch(error) {
+            gtaNotify('Broadcast failed: '+String(error.message||error),true);
+        }
     };
 
     function listenForGlobalNotices() {
@@ -2656,40 +2764,90 @@ localStorage.setItem('ax_email', data.email);
     };
     window.rejectRequest = async (senderFirebaseId) => { await window.FB.remove(window.FB.ref(db, `users/${myDBUid}/friendRequests/${senderFirebaseId}`)); };
 
+    // Render untrusted multiplayer names and avatars as DOM nodes, never HTML.
+    function safePublicAvatar(url) {
+        if (url === DEFAULT_PFP) return DEFAULT_PFP;
+        if (typeof url === 'string' && url.length <= 185000 &&
+            (/^https:\/\/[^\s<>]+$/i.test(url) || /^data:image\/(jpeg|png|webp);base64,[a-z0-9+\/=]+$/i.test(url)))
+            return url;
+        return DEFAULT_PFP;
+    }
+    function friendInfoBlock(data, borderColor='border-gray-500') {
+        const info = document.createElement('div');
+        info.className = 'flex items-center gap-3 min-w-0';
+        const img = document.createElement('img');
+        img.className = `w-10 h-10 rounded-full border ${borderColor} object-cover`;
+        img.src = safePublicAvatar(data?.pfp);
+        img.alt = 'Player avatar';
+        const copy = document.createElement('div');
+        copy.className = 'flex flex-col min-w-0';
+        const name = document.createElement('span');
+        name.className = 'font-black text-white text-sm uppercase truncate';
+        name.textContent = String(data?.name || 'Player').slice(0,64);
+        copy.appendChild(name);
+        info.append(img,copy);
+        return {info,copy};
+    }
+    function createFriendButton(label,cls,handler) {
+        const button = document.createElement('button');
+        button.className = cls;
+        button.type='button';
+        button.textContent=label;
+        button.addEventListener('click',handler);
+        return button;
+    }
     function renderFriendsUI() {
-        const reqKeys = Object.keys(myFriendRequests); const reqCount = reqKeys.length;
-        document.getElementById('req-count').innerText = reqCount > 0 ? `(${reqCount})` : '';
-        const reqCont = document.getElementById('friends-reqs-container'); reqCont.innerHTML = '';
-        if(reqCount === 0) { reqCont.innerHTML = `<div class="text-center text-gray-500 font-bold py-8 uppercase">No pending requests.</div>`; }
-        else {
-            reqKeys.forEach(id => {
-                const data = myFriendRequests[id];
-                reqCont.innerHTML += `
-                    <div class="flex items-center justify-between bg-black/50 border border-white/10 p-3 rounded-md">
-                        <div class="flex items-center gap-3">
-                            <img src="${data.pfp}" class="w-10 h-10 rounded-full border border-gray-500 object-cover">
-                            <div class="flex flex-col"><span class="font-black text-white text-sm uppercase">${data.name}</span><span class="text-[0.65rem] text-gray-400">UID: ${data.uidNum}</span></div>
-                        </div>
-                        <div class="flex gap-2">
-                            <button class="bg-green-600 hover:bg-green-500 text-white font-black text-xs px-3 py-1 rounded" onclick="acceptRequest('${id}', '${data.name}', '${data.uidNum}', '${data.pfp}')">✓</button>
-                            <button class="bg-red-600 hover:bg-red-500 text-white font-black text-xs px-3 py-1 rounded" onclick="rejectRequest('${id}')">✕</button>
-                        </div>
-                    </div>`;
-            });
+        const reqKeys = Object.keys(myFriendRequests);
+        document.getElementById('req-count').innerText = reqKeys.length ? `(${reqKeys.length})` : '';
+        const reqCont = document.getElementById('friends-reqs-container');
+        reqCont.replaceChildren();
+        if (!reqKeys.length) {
+            const empty = document.createElement('div');
+            empty.className='text-center text-gray-500 font-bold py-8 uppercase';
+            empty.textContent='No pending requests.';
+            reqCont.appendChild(empty);
         }
-        
-        const frKeys = Object.keys(myFriends); const frCont = document.getElementById('friends-list-container'); frCont.innerHTML = '';
-        if(frKeys.length === 0) { frCont.innerHTML = `<div class="text-center text-gray-500 font-bold py-8 uppercase">No friends added yet.</div>`; }
-        else {
-            frKeys.forEach(id => {
-                const data = myFriends[id]; const status = friendStatuses[id] || 'Offline';
-                let sColor = status === 'Offline' ? 'text-gray-500' : (status === 'Online' ? 'text-green-500' : 'text-cyan-400');
-                frCont.innerHTML += `
-                    <div class="flex items-center gap-3 bg-black/30 border border-white/5 p-3 rounded-md">
-                        <img src="${data.pfp}" class="w-10 h-10 rounded-full border border-gray-600 object-cover">
-                        <div class="flex flex-col"><span class="font-black text-white text-sm uppercase">${data.name}</span><span class="text-[0.65rem] font-bold ${sColor}">${status}</span></div>
-                    </div>`;
-            });
+        for (const id of reqKeys) {
+            const data = myFriendRequests[id] || {};
+            const card = document.createElement('div');
+            card.className='flex items-center justify-between bg-black/50 border border-white/10 p-3 rounded-md gap-2';
+            const {info,copy} = friendInfoBlock(data);
+            const uidEl = document.createElement('span');
+            uidEl.className='text-[0.65rem] text-gray-400';
+            uidEl.textContent='UID: '+String(data.uidNum||'');
+            copy.appendChild(uidEl);
+            const actions=document.createElement('div');
+            actions.className='flex gap-2 shrink-0';
+            actions.append(
+                createFriendButton('✓','bg-green-600 hover:bg-green-500 text-white font-black text-xs px-3 py-1 rounded',
+                    () => acceptRequest(id,data.name,data.uidNum,data.pfp)),
+                createFriendButton('✕','bg-red-600 hover:bg-red-500 text-white font-black text-xs px-3 py-1 rounded',
+                    () => rejectRequest(id))
+            );
+            card.append(info,actions);
+            reqCont.appendChild(card);
+        }
+        const frCont = document.getElementById('friends-list-container');
+        frCont.replaceChildren();
+        const frKeys=Object.keys(myFriends);
+        if (!frKeys.length) {
+            const empty=document.createElement('div');
+            empty.className='text-center text-gray-500 font-bold py-8 uppercase';
+            empty.textContent='No friends added yet.';
+            frCont.appendChild(empty);
+        }
+        for(const id of frKeys) {
+            const data=myFriends[id]||{};
+            const status=friendStatuses[id]||'Offline';
+            const row=document.createElement('div');
+            row.className='flex items-center gap-3 bg-black/30 border border-white/5 p-3 rounded-md';
+            const {info,copy}=friendInfoBlock(data,'border-gray-600');
+            const statusEl=document.createElement('span');
+            statusEl.className='text-[0.65rem] font-bold '+(status==='Offline'?'text-gray-500':status==='Online'?'text-green-500':'text-cyan-400');
+            statusEl.textContent=String(status);
+            copy.appendChild(statusEl);
+            row.appendChild(info);
+            frCont.appendChild(row);
         }
     }
 
@@ -7018,33 +7176,51 @@ window.playAgainMMO = function() {
             document.getElementById('session-players-container').classList.remove('hidden');
             document.getElementById('pause-friends-container').classList.remove('hidden'); // Show Friends Panel
             
-            const list = document.getElementById('pause-player-list'); list.innerHTML = '';
-            for(let id in remotePlayers) {
-                const p = remotePlayers[id];
-                list.innerHTML += `
-                    <div class="flex items-center justify-between bg-white/10 px-3 py-2 rounded">
-                        <div class="flex items-center gap-2"><span class="font-bold text-white text-sm uppercase">${p.name}</span>${p.mic ? '<span class="text-xs">🎤</span>' : ''}</div>
-                        <button class="bg-green-500 hover:bg-green-400 text-white font-black px-2 rounded" onclick="sendFriendRequestByUid('${p.uidNum}')">+</button>
-                    </div>`;
+            const list = document.getElementById('pause-player-list');
+            list.replaceChildren();
+            for(const [id,p] of Object.entries(remotePlayers)) {
+                const row=document.createElement('div');
+                row.className='flex items-center justify-between bg-white/10 px-3 py-2 rounded gap-2';
+                const info=document.createElement('div');
+                info.className='flex items-center gap-2 min-w-0';
+                const name=document.createElement('span');
+                name.className='font-bold text-white text-sm uppercase truncate';
+                name.textContent=String(p.name||'Player').slice(0,64);
+                info.appendChild(name);
+                if(p.mic){const mic=document.createElement('span');mic.className='text-xs';mic.textContent='🎤';info.appendChild(mic);}
+                row.append(info,createFriendButton('+','bg-green-500 hover:bg-green-400 text-white font-black px-2 rounded',
+                    ()=>sendFriendRequestByUid(p.uidNum)));
+                list.appendChild(row);
             }
-            if(Object.keys(remotePlayers).length === 0) list.innerHTML = '<span class="text-gray-500 text-xs font-bold uppercase">No other players here.</span>';
-            
-            // FATHER: Populate the new Friends Invite List!
-            const fList = document.getElementById('pause-friends-list'); fList.innerHTML = '';
-            let onlineFriends = 0;
-            for(let id in myFriends) {
-                const status = friendStatuses[id] || 'Offline';
-                if (status !== 'Offline') {
-                    onlineFriends++;
-                    const p = myFriends[id];
-                    fList.innerHTML += `
-                        <div class="flex items-center justify-between bg-white/5 px-3 py-2 rounded">
-                            <div class="flex items-center gap-2"><span class="font-bold text-white text-sm uppercase">${p.name}</span></div>
-                            <button class="bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs px-3 py-1 rounded tracking-widest" onclick="sendMMOInvite('${id}')">INVITE</button>
-                        </div>`;
-                }
+            if(!Object.keys(remotePlayers).length) {
+                const empty=document.createElement('span');
+                empty.className='text-gray-500 text-xs font-bold uppercase';
+                empty.textContent='No other players here.';
+                list.appendChild(empty);
             }
-            if(onlineFriends === 0) fList.innerHTML = '<span class="text-gray-500 text-xs font-bold uppercase text-center block py-2">No friends online.</span>';
+
+            const fList=document.getElementById('pause-friends-list');
+            fList.replaceChildren();
+            let onlineFriends=0;
+            for(const [id,p] of Object.entries(myFriends)) {
+                const status=friendStatuses[id]||'Offline';
+                if(status==='Offline') continue;
+                onlineFriends++;
+                const row=document.createElement('div');
+                row.className='flex items-center justify-between bg-white/5 px-3 py-2 rounded gap-2';
+                const name=document.createElement('span');
+                name.className='font-bold text-white text-sm uppercase truncate';
+                name.textContent=String(p.name||'Player').slice(0,64);
+                row.append(name,createFriendButton('INVITE','bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs px-3 py-1 rounded tracking-widest',
+                    ()=>sendMMOInvite(id)));
+                fList.appendChild(row);
+            }
+            if(onlineFriends===0) {
+                const empty=document.createElement('span');
+                empty.className='text-gray-500 text-xs font-bold uppercase text-center block py-2';
+                empty.textContent='No friends online.';
+                fList.appendChild(empty);
+            }
 
         } else { 
             document.getElementById('session-players-container').classList.add('hidden'); 

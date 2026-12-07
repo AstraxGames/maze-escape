@@ -1,22 +1,32 @@
 name: Maze Escape paint cleanup
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: maze-paint-cleanup
+  cancel-in-progress: false
 jobs:
   clean-paints:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Install Firebase Admin dependency
-        run: npm install --no-save --no-audit --no-fund firebase-admin@13
-      - name: Cleanup abandoned paint records
-        run: node scripts/cleanup-maze-paints.mjs
+      # NEVER install firebase-admin in the repo root: Electron dependencies and
+      # their postinstall hooks can stall this job for 10+ minutes.
+      - name: Prepare isolated Firebase cleanup runner
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/maze-paint-cleaner"
+          cp scripts/cleanup-maze-paints.mjs "$RUNNER_TEMP/maze-paint-cleaner/cleanup.mjs"
+          npm install --prefix "$RUNNER_TEMP/maze-paint-cleaner" --no-save --ignore-scripts --no-audit --no-fund firebase-admin@13
+      - name: Remove abandoned and expired paints
+        shell: bash
+        run: node "$RUNNER_TEMP/maze-paint-cleaner/cleanup.mjs"
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

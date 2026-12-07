@@ -1,154 +1,84 @@
-const { app, BrowserWindow, globalShortcut, Menu, ipcMain } = require('electron'); // Added ipcMain for updater communication
-const { autoUpdater } = require('electron-updater');
-
-// --- ADD THESE LINES FOR MSI AFTERBURNER / RTSS SUPPORT ---
-// Forces a native DirectX 11 swapchain for overlay hooking
-app.commandLine.appendSwitch('use-angle', 'd3d11');
-app.commandLine.appendSwitch('ignore-gpu-blocklist');
+// Maze Escape v2.0.0 — Electron security-hardened launcher.
+// Browser game runs WITHOUT Node integration, remote module or privileged IPC.
+const path = require('node:path');
+const {app, BrowserWindow, globalShortcut, Menu, ipcMain, shell} = require('electron');
+const {autoUpdater} = require('electron-updater');
+app.commandLine.appendSwitch('use-angle','d3d11');
 app.commandLine.appendSwitch('enable-gpu-rasterization');
-// Disabling direct composition often helps overlays hook into Chromium
-app.commandLine.appendSwitch('disable-direct-composition'); 
-// ----------------------------------------------------------
+// Avoid ignore-gpu-blocklist and untrusted web page Node integration.
+let win=null, splash=null, downloadPending=false, updaterWatchdog=null;
+function clearUpdaterWatchdog(){if(updaterWatchdog){clearTimeout(updaterWatchdog);updaterWatchdog=null;}}
+autoUpdater.autoDownload=false;
+autoUpdater.autoInstallOnAppQuit=false;
 
-let win;
-let splash;
-
-
-// Auto-updater configuration
-autoUpdater.autoDownload = false; // CRITICAL: Changed to false so player triggers it from the custom UI
-autoUpdater.autoInstallOnAppQuit = false; // We will force install immediately when downloaded
-
-function startApp() {
-    // 1. Create the Splash Screen
-    splash = new BrowserWindow({ 
-        width: 400, 
-        height: 300, 
-        frame: false, 
-        transparent: true, 
-        alwaysOnTop: true 
-    });
-    splash.loadFile('splash.html');
-
-    // 2. Check for updates BEFORE loading the main game
-    autoUpdater.checkForUpdates();
+function secureWebPreferences(updater=false){
+ return {nodeIntegration:false,contextIsolation:true,sandbox:true,
+   webSecurity:true,allowRunningInsecureContent:false,webviewTag:false,
+   ...(updater?{preload:path.join(__dirname,'updater-preload.js')}:{})};
 }
-
-function launchMainGame() {
-    if (win) return; // Prevent double launching
-
-    // Create Main Window (Strict Fullscreen)
-    win = new BrowserWindow({
-        fullscreen: true,
-        autoHideMenuBar: true,
-        show: false, // Don't show until ready
-        icon: __dirname + '/icon.ico',
-        transparent: false, // CRITICAL: Must explicitly be false for RTSS
-        webPreferences: {
-            nodeIntegration: true,
-            contextIsolation: false,
-            offscreen: false // CRITICAL: Ensure native OS window rendering
-        }
-    });
-
-    win.loadFile('index.html');
-
-    // Show main window when the game is fully loaded
-    win.once('ready-to-show', () => {
-        if (splash) splash.destroy();
-        win.show();
-    });
-
-    // Block F11 to strictly prevent exiting fullscreen
-    globalShortcut.register('F11', () => {
-        // Do nothing! This completely disables the F11 key.
-    });
+function attachWindowGuards(view){
+ view.webContents.setWindowOpenHandler(({url})=>{
+   try{const u=new URL(url);
+       // Only official AstraX external links open in the system browser.
+       if(u.protocol==='https:' && ['astraxgames.com','www.astraxgames.com'].includes(u.hostname))
+         shell.openExternal(url).catch(()=>{});
+   }catch(_){};
+   return {action:'deny'};
+ });
+ view.webContents.on('will-navigate',(event,url)=>{
+   if(url !== view.webContents.getURL())event.preventDefault();
+ });
 }
-
-// Custom Application Menu
-function createMenu() {
-    const template = [
-        {
-            label: 'AstraX Games',
-            submenu: [
-                { label: 'About Maze Escape', click: () => { /* Add About Box logic later */ } },
-                { type: 'separator' },
-                { label: 'Quit', role: 'quit' }
-            ]
-        }
-    ];
-    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+function disposeSplash(){if(splash&&!splash.isDestroyed()){splash.destroy();}splash=null;}
+function startSplash(){
+ splash=new BrowserWindow({width:400,height:300,frame:false,transparent:false,alwaysOnTop:true,
+   webPreferences:secureWebPreferences()});
+ splash.loadFile('splash.html').catch(()=>{});
+ // Production updater check; no updater service or offline network => game loads.
+ if(app.isPackaged){
+   updaterWatchdog=setTimeout(()=>{console.warn('[Maze Escape] Updater check timeout; starting game.');launchMainGame();},15000);
+   autoUpdater.checkForUpdates().catch(error=>{
+      console.warn('[Maze Escape] Update check skipped:',error.message);launchMainGame();});
+ } else launchMainGame();
 }
-
-// --- NEW UPDATE SCREEN LAUNCHER ---
-function launchUpdateScreen() {
-    if (win) return;
-
-    win = new BrowserWindow({
-        width: 700,
-        height: 450,
-        frame: false, // Sleek borderless window for updater
-        transparent: true,
-        icon: __dirname + '/icon.ico',
-        webPreferences: {
-            nodeIntegration: true,
-            contextIsolation: false
-        }
-    });
-
-    win.loadFile('update.html');
-
-    win.once('ready-to-show', () => {
-        if (splash) splash.destroy();
-        win.show();
-    });
+function launchMainGame(){
+ clearUpdaterWatchdog();
+ if(win&&!win.isDestroyed())return;
+ win=new BrowserWindow({fullscreen:true,autoHideMenuBar:true,show:false,
+   icon:path.join(__dirname,'icon.ico'),webPreferences:secureWebPreferences()});
+ attachWindowGuards(win);
+ win.loadFile('index.html').catch(e=>console.error('Game window load error:',e));
+ win.once('ready-to-show',()=>{disposeSplash();if(win&&!win.isDestroyed())win.show();});
 }
-
-// --- AUTO UPDATER EVENTS ---
-
-autoUpdater.on('update-available', () => {
-    console.log('Update available. Launching update screen...');
-    launchUpdateScreen(); // Show custom update screen instead of game
+function launchUpdateScreen(){
+ clearUpdaterWatchdog();
+ if(win&&!win.isDestroyed())return;
+ win=new BrowserWindow({width:700,height:450,frame:false,transparent:false,
+   icon:path.join(__dirname,'icon.ico'),webPreferences:secureWebPreferences(true)});
+ attachWindowGuards(win);
+ win.loadFile('update.html').catch(e=>{console.error(e);launchMainGame();});
+ win.once('ready-to-show',()=>{disposeSplash();if(win&&!win.isDestroyed())win.show();});
+}
+autoUpdater.on('update-available',()=>launchUpdateScreen());
+autoUpdater.on('update-not-available',()=>launchMainGame());
+autoUpdater.on('error',err=>{console.warn('[Maze Escape] Updater:',err.message);launchMainGame();});
+autoUpdater.on('download-progress',p=>{
+ if(win&&!win.isDestroyed())win.webContents.send('download-progress',{
+  percent:Number(p.percent)||0,bytesPerSecond:Number(p.bytesPerSecond)||0,
+  transferred:Number(p.transferred)||0,total:Number(p.total)||0});
 });
-
-autoUpdater.on('update-not-available', () => {
-    console.log('Game is up to date.');
-    launchMainGame(); // Start game normally
+autoUpdater.on('update-downloaded',()=>autoUpdater.quitAndInstall());
+ipcMain.on('start-download',event=>{
+ if(!win||event.sender!==win.webContents||downloadPending)return;
+ downloadPending=true;
+ autoUpdater.downloadUpdate().catch(err=>{downloadPending=false;
+   console.error('[Maze Escape] Download failed:',err.message);});
 });
-
-autoUpdater.on('error', (err) => {
-    console.log('Update error or offline. Launching game.', err);
-    launchMainGame(); // Fallback: Start game even if no internet
+ipcMain.on('quit-app',event=>{if(win&&event.sender===win.webContents)app.quit();});
+app.whenReady().then(()=>{
+ Menu.setApplicationMenu(null);
+ startSplash();
+ globalShortcut.register('F11',()=>{});
 });
-
-// Receive message from update.html to start downloading
-ipcMain.on('start-download', () => {
-    autoUpdater.downloadUpdate();
-});
-
-// Send download progress to update.html
-autoUpdater.on('download-progress', (progressObj) => {
-    if (win) win.webContents.send('download-progress', progressObj);
-});
-
-autoUpdater.on('update-downloaded', () => {
-    console.log('Update downloaded. Installing now...');
-    autoUpdater.quitAndInstall(); // Force restart and install immediately
-});
-
-// Receive message from update.html to safely quit
-ipcMain.on('quit-app', () => {
-    app.quit();
-});
-
-app.whenReady().then(() => {
-    createMenu();
-    startApp(); // Start with splash screen and update check
-});
-
-app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
-});
-
-app.on('will-quit', () => {
-    globalShortcut.unregisterAll();
-});
+app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
+app.on('will-quit',()=>globalShortcut.unregisterAll());

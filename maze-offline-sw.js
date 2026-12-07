@@ -5,7 +5,7 @@
  * cache campaign assets as the game requests them.
  */
 const CACHE_PREFIX = 'maze-escape-offline-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2.0.0`;
 
 const CORE_ASSETS = [
   // Core rendering, loader, audio and post-processing libraries.
