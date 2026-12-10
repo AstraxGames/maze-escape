@@ -3,6 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#030914">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="./maze-game.webmanifest">
    <title>Maze Escape — 3D Multiplayer Maze Game | AstraX Games</title>
 
 <meta name="description" content="Play Maze Escape, a 3D multiplayer maze game by AstraX Games. Explore procedurally generated mazes, play online with friends, battle in PvP, and play directly in your browser.">
@@ -618,6 +623,7 @@ img {
         #mobile-controls, #mobile-orientation-notice, .mobile-settings-section, #btn-mobile-fullscreen { display:none; }
         body.mobile-device { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
         body.mobile-device #game-canvas { touch-action: none; }
+        body.mobile-device #btn-mobile-fullscreen {display:inline-flex;align-items:center;justify-content:center;}
         body.mobile-device .mobile-settings-section { display:flex; flex-direction:column; gap:10px; margin-bottom:15px; }
         body.mobile-device #mobile-auto-graphics-row { display:grid; }
         body.mobile-device #settings-pc { display:none; }
@@ -826,9 +832,57 @@ img {
           body.mobile-device #main-left-stack .gta-menu-header {padding:5px 10px!important;font-size:13px!important;}
           body.mobile-device #mobile-menu-stage {gap:4px!important;}
         }
+
+        /* v2.0.1: immersive mobile orientation with a CSS fallback when OS rotation lock is unavailable. */
+        html:has(body.mobile-device) { overflow:hidden; overscroll-behavior:none; }
+        body.mobile-device.maze-landscape-fallback {
+            width:100dvh!important;height:100dvw!important;min-width:100dvh!important;min-height:100dvw!important;
+            margin:0!important;padding:0!important;position:fixed!important;top:0!important;left:0!important;
+            overflow:hidden!important;transform-origin:top left!important;
+            transform:translateX(100dvw) rotate(90deg)!important;
+        }
+        body.mobile-device.maze-landscape-fallback #game-canvas { width:100%!important;height:100%!important; }
+        body.mobile-device.maze-landscape-fallback .overlay,
+        body.mobile-device.maze-landscape-fallback #mobile-controls { width:100%!important;height:100%!important; }
+        body.mobile-device.maze-landscape-fallback #mobile-orientation-notice {display:none!important;}
+        body.mobile-device.maze-landscape-fallback #mobile-menu-stage {flex-direction:row!important;flex-wrap:nowrap!important;gap:clamp(8px,2dvh,20px)!important;}
+        body.mobile-device.maze-landscape-fallback #main-left-stack,
+        body.mobile-device.maze-landscape-fallback #main-right-stack {width:min(42dvh,305px)!important;max-width:305px!important;}
+        body.mobile-device.maze-landscape-fallback .gta-menu {max-height:calc(100dvw - 28px)!important;}
+        body.mobile-device.maze-landscape-fallback #left-submenus,
+        body.mobile-device.maze-landscape-fallback #right-submenus {max-height:calc(100dvw - 62px)!important;}
+        body.mobile-device.maze-landscape-fallback #main-menu-layer .gta-menu-header {padding:5px 10px!important;font-size:13px!important;}
+        body.mobile-device.maze-landscape-fallback #main-menu-layer .btn-main,
+        body.mobile-device.maze-landscape-fallback #main-menu-layer .btn-sub,
+        body.mobile-device.maze-landscape-fallback #main-menu-layer .gta-btn {min-height:30px;padding:6px 9px!important;font-size:11px!important;}
+        body.mobile-device.maze-landscape-fallback #main-menu-layer .btn-sub {padding:0!important;}
+        body.mobile-device.maze-landscape-fallback #main-menu-layer .btn-sub-text {padding:6px 9px!important;}
+        body.mobile-device #mobile-orientation-notice {display:none!important;}
+        #mobile-enter-fullscreen {display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:125;
+            padding:9px 13px;border:1px solid rgba(103,232,249,.7);border-radius:7px;background:rgba(3,15,28,.93);
+            color:#b6f6ff;font-size:11px;font-weight:900;letter-spacing:.1em;cursor:pointer;touch-action:manipulation;}
+        body.mobile-device:not(.mobile-playing) #mobile-enter-fullscreen {display:block;}
+        body.mobile-device.maze-fullscreen #mobile-enter-fullscreen {display:none;}
+        body.mobile-device #mobile-controls {touch-action:none;}
+        /* v2.0.1 controls: responsive and modestly transparent without hiding the icons. */
+        body.mobile-device #mobile-control-hint {pointer-events:none;}
 </style>
 </head>
 <body>
+    <script>
+    /* First-paint layout: landscape even when the phone is physically held in portrait. */
+    (function(){
+      const mobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+        (navigator.maxTouchPoints > 1 && matchMedia('(pointer:coarse)').matches && Math.min(screen.width,screen.height)<1000);
+      if(!mobile) return;
+      document.body.classList.add('mobile-device');
+      const sync=()=>{document.body.classList.toggle('maze-landscape-fallback',window.innerHeight>window.innerWidth);
+        document.body.classList.toggle('maze-fullscreen',!!document.fullscreenElement);};
+      window.mazeSyncOrientation=sync;
+      sync();window.addEventListener('resize',sync);document.addEventListener('fullscreenchange',sync);
+    })();
+    </script>
+    <button type="button" id="mobile-enter-fullscreen" aria-label="Enter fullscreen landscape" onclick="window.mazeEnterImmersive&&window.mazeEnterImmersive()">⛶ FULLSCREEN</button>
 
     <!-- Visible during mobile gameplay in portrait; menus remain usable. -->
     <div id="mobile-orientation-notice" role="status" aria-live="polite">
@@ -1132,7 +1186,7 @@ img {
                         <div id="tab-controls" class="settings-panel hidden flex-grow">
                             <div id="settings-mobile" class="mobile-settings-section">
                                 <div class="settings-section-divider"><span>Touch Controls</span></div>
-                                <div class="settings-control-row"><label for="mobile-set-sensitivity">Look sensitivity <span id="mobile-val-sensitivity">50</span></label><input type="range" id="mobile-set-sensitivity" min="10" max="100" value="50"></div>
+                                <div class="settings-control-row"><label for="mobile-set-sensitivity">Look sensitivity <span id="mobile-val-sensitivity">75</span></label><input type="range" id="mobile-set-sensitivity" min="10" max="150" value="75"></div>
                                 <div class="settings-control-row"><label for="mobile-set-size">Button size <span id="mobile-val-size">100%</span></label><input type="range" id="mobile-set-size" min="75" max="125" value="100"></div>
                                 <div class="settings-control-row"><label for="mobile-set-opacity">Control transparency <span id="mobile-val-opacity">80% transparent</span></label><input type="range" id="mobile-set-opacity" min="20" max="100" value="20"></div>
                                 <p class="settings-helper">Left joystick to move; drag the right side to aim. RUN and CROUCH toggle on/off.</p>
@@ -1213,7 +1267,7 @@ img {
                         <div class="gta-menu-header">Credits</div>
                         <div class="text-center p-8 flex-grow flex flex-col justify-center">
                             <h1 class="text-3xl md:text-4xl font-black text-white mb-2 tracking-wider">MAZE ESCAPE</h1>
-                            <p class="text-gray-400 font-bold mb-6 text-lg">v2.0.0</p>
+                            <p class="text-gray-400 font-bold mb-6 text-lg">v2.0.1</p>
                             <p class="text-gray-300 font-bold mb-2">Developed by</p>
                             <h2 class="text-2xl font-black text-cyan-400 mb-8 tracking-widest">ASTRAX</h2>
                         </div>
@@ -1692,6 +1746,34 @@ img {
     const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
         (navigator.maxTouchPoints > 1 && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 1000);
 
+    function mazeViewportSize() {
+        const portrait = isMobileDevice && window.innerHeight > window.innerWidth;
+        return { width: portrait ? window.innerHeight : window.innerWidth,
+                 height: portrait ? window.innerWidth : window.innerHeight };
+    }
+    function mazePointerPos(e) {
+        if (isMobileDevice && document.body.classList.contains('maze-landscape-fallback')) {
+            return {x:e.clientY, y:window.innerWidth-e.clientX};
+        }
+        return {x:e.clientX,y:e.clientY};
+    }
+    function mazeElementGameRect(el) {
+        const r=el.getBoundingClientRect();
+        if(isMobileDevice && document.body.classList.contains('maze-landscape-fallback'))
+            return {left:r.top,top:window.innerWidth-r.right,width:r.height,height:r.width};
+        return {left:r.left,top:r.top,width:r.width,height:r.height};
+    }
+    async function mazeEnterImmersive() {
+        if (!isMobileDevice) return;
+        try {if(!document.fullscreenElement && document.documentElement.requestFullscreen)
+            await document.documentElement.requestFullscreen({navigationUI:'hide'});}
+        catch(e){console.info('[Maze Escape] Fullscreen unavailable:',e?.name||e);}
+        try {if(screen.orientation?.lock) await screen.orientation.lock('landscape');}
+        catch(e){console.info('[Maze Escape] Device orientation lock unavailable; CSS landscape remains active.');}
+        window.mazeSyncOrientation?.();
+        if(typeof applySettingsToEngine==='function' && typeof renderer!=='undefined' && renderer) applySettingsToEngine();
+    }
+    window.mazeEnterImmersive = mazeEnterImmersive;
     function closeAllSubmenus() {
         document.getElementById('left-submenus').classList.add('hidden');
         document.getElementById('right-submenus').classList.add('hidden');
@@ -1728,7 +1810,7 @@ img {
         if(!db||!window.FB||!currentUser)return gtaNotify('Connect to the online server to submit a report.',true);
         try {
             const report=window.FB.push(window.FB.ref(db,'support/reports'));
-            await window.FB.set(report,{description:body,uid:myDBUid,gameVersion:'2.0.0',createdAt:Date.now()});
+            await window.FB.set(report,{description:body,uid:myDBUid,gameVersion:'2.0.1',createdAt:Date.now()});
             input.value='';gtaNotify('Report submitted. Thank you.');
         } catch(e) {
             console.warn('[Maze Escape] Support report rejected by Firebase rules:',e);
@@ -4361,6 +4443,8 @@ function createHologram(
         const oldSaved=localStorage.getItem('maze_mobile_controls_v1');
         mobileStoredSettings=JSON.parse(releaseSaved || oldSaved || '{}') || {};
         if(!releaseSaved) mobileStoredSettings.opacity=20;
+        if(!localStorage.getItem('maze_mobile_sensitivity_v201') && Number(mobileStoredSettings.lookSensitivity)===50) mobileStoredSettings.lookSensitivity=75;
+        localStorage.setItem('maze_mobile_sensitivity_v201','1');
     } catch (e) {}
     const MOBILE_RUNTIME = {
         enabled: isMobileDevice, tier: mobileTier,
@@ -4368,7 +4452,7 @@ function createHologram(
         renderScale: mobileTier === 'low' ? .76 : (mobileTier === 'high' ? 1.12 : .94),
         minScale: .56, maxScale: mobileTier === 'low' ? 1.0 : (mobileTier === 'high' ? 1.45 : 1.20),
         targetFPS: mobileTier === 'high' ? 60 : 30,
-        lookSensitivity: Math.max(10, Math.min(100, Number(mobileStoredSettings.lookSensitivity) || 50)),
+        lookSensitivity: Math.max(10, Math.min(150, Number(mobileStoredSettings.lookSensitivity) || 75)),
         buttonSize: Math.max(75, Math.min(125, Number(mobileStoredSettings.buttonSize) || 100)),
         opacity: Math.max(20, Math.min(100, Number(mobileStoredSettings.opacity) || 20)),
         sampleTime:0, sampleFrames:0, slowWindows:0, fastWindows:0, lastQualityChange:0
@@ -4964,8 +5048,8 @@ function createHologram(
         el.className = `pvp-damage-number zone-${zone}`;
         el.textContent = String(damage);
         el.setAttribute('aria-label', `Damage ${damage}`);
-        el.style.left = `${(screenPoint.x * 0.5 + 0.5) * window.innerWidth}px`;
-        el.style.top = `${(-screenPoint.y * 0.5 + 0.5) * window.innerHeight}px`;
+        el.style.left = `${(screenPoint.x * 0.5 + 0.5) * mazeViewportSize().width}px`;
+        el.style.top = `${(-screenPoint.y * 0.5 + 0.5) * mazeViewportSize().height}px`;
         layer.appendChild(el);
         setTimeout(() => el.remove(), 760);
     }
@@ -5192,7 +5276,7 @@ function createHologram(
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
     
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 2000); scene.add(camera);
+    const camera = new THREE.PerspectiveCamera(75, mazeViewportSize().width/mazeViewportSize().height, 0.1, 2000); scene.add(camera);
     const hemiLight = new THREE.HemisphereLight(0x4466aa, 0x112211, 0.6); scene.add(hemiLight);
     const ambientLight = new THREE.AmbientLight(0x202530, 0.8); scene.add(ambientLight);
 
@@ -5383,7 +5467,7 @@ scene.add(ground);
 const AXUpscalerShader = {
     uniforms: {
         tDiffuse: { value: null },
-        resolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+        resolution: { value: new THREE.Vector2(mazeViewportSize().width, mazeViewportSize().height) },
         sharpness: { value: 0.35 }
     },
     vertexShader: `
@@ -5541,7 +5625,7 @@ function setupPostProcessing(){
         if(!THREE.EffectComposer||!THREE.RenderPass||!THREE.UnrealBloomPass||!THREE.ShaderPass)throw new Error('postfx libs missing');
         composer=new THREE.EffectComposer(renderer);
         composer.addPass(new THREE.RenderPass(scene,camera));
-        bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth,window.innerHeight),0.45,0.4,0.85);
+        bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(mazeViewportSize().width,mazeViewportSize().height),0.45,0.4,0.85);
         composer.addPass(bloomPass);
 
         visionAOPass=new THREE.ShaderPass(AXVisionAOShader);visionAOPass.enabled=false;visionAOPass.renderToScreen=false;composer.addPass(visionAOPass);
@@ -5652,7 +5736,7 @@ ground.material.needsUpdate = true;
 ground.material.normalScale.set(2.0, 2.0);
 wallMat.needsUpdate = true;
 
-        const cssW = window.innerWidth, cssH = window.innerHeight; let targetW = cssW, targetH = cssH;
+        const {width:cssW,height:cssH} = mazeViewportSize(); let targetW = cssW, targetH = cssH;
         if (s.display.resolution !== 'native') { const tr = parseInt(s.display.resolution), asp = cssW / cssH; if (cssW >= cssH) { targetW = tr; targetH = Math.round(tr / asp); } else { targetH = tr; targetW = Math.round(tr * asp); } }
         canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
         
@@ -5892,7 +5976,7 @@ wallMat.needsUpdate = true;
         
         const resSelect = document.getElementById('set-resolution');
         if(resSelect.options.length === 0) {
-            const pr = window.devicePixelRatio || 1; const w = Math.round(window.innerWidth * pr), h = Math.round(window.innerHeight * pr); const longEdge = Math.max(w, h); resSelect.innerHTML = '';
+            const pr = window.devicePixelRatio || 1; const view=mazeViewportSize(); const w = Math.round(view.width * pr), h = Math.round(view.height * pr); const longEdge = Math.max(w, h); resSelect.innerHTML = '';
             [ { label: `Native (${w} x ${h})`, value: 'native' }, { label: `High (${Math.round(longEdge*0.75)}p)`, value: `${Math.round(longEdge*0.75)}` }, { label: `Medium (${Math.round(longEdge*0.5)}p)`, value: `${Math.round(longEdge*0.5)}` }, { label: `Low (${Math.round(longEdge*0.35)}p)`, value: `${Math.round(longEdge*0.35)}` }
             ].forEach(opt => { const o = document.createElement('option'); o.value = opt.value; o.innerText = opt.label; resSelect.appendChild(o); });
             if (!Array.from(resSelect.options).some(o => o.value === s.display.resolution)) s.display.resolution = 'native'; resSelect.value = s.display.resolution;
@@ -6270,7 +6354,7 @@ wallMat.needsUpdate = true;
         if (!isMobileDevice) return;
         const active = mobileGameplayActive();
         document.body.classList.toggle('mobile-playing',active);
-        document.body.classList.toggle('mobile-portrait',active && window.innerHeight > window.innerWidth);
+        window.mazeSyncOrientation?.();
         const root = document.getElementById('mobile-controls');
         if (root) root.classList.toggle('mobile-pvp',gameMode === 'pvp_1v1');
         if (!active && (mobileInput.joyPointer !== null || mobileInput.lookPointer !== null || keys.jump)) clearMobileInput();
@@ -6278,6 +6362,7 @@ wallMat.needsUpdate = true;
     function initMobileControls() {
         if (!isMobileDevice) return;
         document.body.classList.add('mobile-device');
+        window.mazeSyncOrientation?.();
         const root = document.getElementById('mobile-controls');
         const zone = document.getElementById('mobile-joystick-zone');
         const knob = document.getElementById('mobile-joystick-knob');
@@ -6315,7 +6400,8 @@ wallMat.needsUpdate = true;
         function processJoystick(clientX,clientY) {
             const radius=Math.max(25,base.getBoundingClientRect().width*.31);
             const cx=anchorX,cy=anchorY;
-            let dx=clientX-cx,dy=clientY-cy;
+            const point=mazePointerPos({clientX,clientY});
+            let dx=point.x-cx,dy=point.y-cy;
             const dist=Math.hypot(dx,dy);
             if(dist>radius) {dx=dx/dist*radius;dy=dy/dist*radius;}
             const dead=.12;
@@ -6329,8 +6415,8 @@ wallMat.needsUpdate = true;
             if(!mobileGameplayActive() || mobileInput.joyPointer!==null) return;
             e.preventDefault();e.stopPropagation();
             mobileInput.joyPointer=e.pointerId;
-            const r=zone.getBoundingClientRect(), pad=Math.max(22,base.offsetWidth*.48);
-            const lx=Math.max(pad,Math.min(r.width-pad,e.clientX-r.left)),ly=Math.max(pad,Math.min(r.height-pad,e.clientY-r.top));
+            const r=mazeElementGameRect(zone), pos=mazePointerPos(e), pad=Math.max(22,base.offsetWidth*.48);
+            const lx=Math.max(pad,Math.min(r.width-pad,pos.x-r.left)),ly=Math.max(pad,Math.min(r.height-pad,pos.y-r.top));
             anchorX=r.left+lx;anchorY=r.top+ly;
             base.style.left=lx+'px';base.style.top=ly+'px';
             zone.setPointerCapture(e.pointerId);processJoystick(e.clientX,e.clientY);
@@ -6350,15 +6436,17 @@ wallMat.needsUpdate = true;
             if(!mobileGameplayActive() || mobileInput.lookPointer!==null || e.pointerType==='mouse')return;
             e.preventDefault();
             mobileInput.lookPointer=e.pointerId;
-            mobileInput.lastLookX=e.clientX;mobileInput.lastLookY=e.clientY;
+            const pos=mazePointerPos(e);
+            mobileInput.lastLookX=pos.x;mobileInput.lastLookY=pos.y;
             canvas.setPointerCapture(e.pointerId);lastActivityTime=Date.now();
         },{passive:false});
         canvas.addEventListener('pointermove',e=>{
             if(mobileInput.lookPointer!==e.pointerId || !mobileGameplayActive())return;
             e.preventDefault();
-            const dx=e.clientX-mobileInput.lastLookX,dy=e.clientY-mobileInput.lastLookY;
-            mobileInput.lastLookX=e.clientX;mobileInput.lastLookY=e.clientY;
-            const factor=.00135*(MOBILE_RUNTIME.lookSensitivity/50);
+            const pos=mazePointerPos(e);
+            const dx=pos.x-mobileInput.lastLookX,dy=pos.y-mobileInput.lastLookY;
+            mobileInput.lastLookX=pos.x;mobileInput.lastLookY=pos.y;
+            const factor=.0048*(MOBILE_RUNTIME.lookSensitivity/75);
             camAzimuth-=dx*factor;
             camElevation=Math.max(-Math.PI/8,Math.min(Math.PI/8,camElevation+dy*factor));
             if(dx||dy) lastActivityTime=Date.now();
@@ -6410,11 +6498,16 @@ wallMat.needsUpdate = true;
             if(e.target && e.target.tagName==='SELECT') noteMobileManualGraphics();
         });
         document.getElementById('set-resolution').addEventListener('change',noteMobileManualGraphics);
-        document.getElementById('btn-mobile-fullscreen').onclick=()=>{
-            const el=document.documentElement;
-            if(document.fullscreenElement){document.exitFullscreen?.().catch(()=>{});}
-            else if(el.requestFullscreen){el.requestFullscreen().catch(()=>{});}
-        };
+        document.getElementById('btn-mobile-fullscreen').onclick=()=>{mazeEnterImmersive();};
+        // Browser security requires a real tap to enter fullscreen. Use the player's first game-menu tap.
+        let immersiveAttempted=false;
+        document.addEventListener('pointerdown',e=>{
+            if(immersiveAttempted || document.fullscreenElement || !e.isTrusted) return;
+            if(!e.target.closest('button,.btn-main,.btn-sub,.gta-btn')) return;
+            if(e.target.closest('input,textarea,select,#astrax-link-modal')) return;
+            immersiveAttempted=true;
+            mazeEnterImmersive();
+        },{capture:true,passive:true});
         document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMobileInput();});
         canvas.addEventListener('webglcontextlost',()=>{clearMobileInput();},false);
         window.addEventListener('blur',clearMobileInput);

@@ -5,7 +5,7 @@
  * cache campaign assets as the game requests them.
  */
 const CACHE_PREFIX = 'maze-escape-offline-';
-const CACHE_NAME = `${CACHE_PREFIX}v2.0.0`;
+const CACHE_NAME = `${CACHE_PREFIX}v2.0.1`;
 
 const CORE_ASSETS = [
   // Core rendering, loader, audio and post-processing libraries.
@@ -31,6 +31,7 @@ const CORE_ASSETS = [
   // Same-origin campaign assets used by the current Maze Escape save.
   { url: './index.html', opaqueFallback: false },
   { url: './astrax_splash.js', opaqueFallback: false },
+  { url: './maze-game.webmanifest', opaqueFallback: false },
   { url: './images/load.jpg', opaqueFallback: false },
   { url: './textures/Campaign_ground_diff.webp', opaqueFallback: false },
   { url: './textures/Campaign_ground_gl.webp', opaqueFallback: false },
