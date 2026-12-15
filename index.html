@@ -67,19 +67,19 @@
     </script>
 
     <!-- External Libraries -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="stylesheet" href="./maze-tailwind.css">
+    <script src="./vendor/three/three.min.js"></script>
+    <script src="./vendor/three/loaders/GLTFLoader.js"></script>
+    <script src="./vendor/tone/Tone.js"></script>
     <!-- Post-processing pipeline (bloom / grade / AA) for HD visual pass -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/Pass.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+    <script src="./vendor/three/shaders/CopyShader.js"></script>
+    <script src="./vendor/three/shaders/LuminosityHighPassShader.js"></script>
+<script src="./vendor/three/shaders/GammaCorrectionShader.js"></script>
+    <script src="./vendor/three/postprocessing/Pass.js"></script>
+    <script src="./vendor/three/postprocessing/ShaderPass.js"></script>
+    <script src="./vendor/three/postprocessing/EffectComposer.js"></script>
+    <script src="./vendor/three/postprocessing/RenderPass.js"></script>
+    <script src="./vendor/three/postprocessing/UnrealBloomPass.js"></script>
     
     <style>
         :root {
@@ -1267,7 +1267,7 @@ img {
                         <div class="gta-menu-header">Credits</div>
                         <div class="text-center p-8 flex-grow flex flex-col justify-center">
                             <h1 class="text-3xl md:text-4xl font-black text-white mb-2 tracking-wider">MAZE ESCAPE</h1>
-                            <p class="text-gray-400 font-bold mb-6 text-lg">v2.0.1</p>
+                            <p class="text-gray-400 font-bold mb-6 text-lg">v2.0.2</p>
                             <p class="text-gray-300 font-bold mb-2">Developed by</p>
                             <h2 class="text-2xl font-black text-cyan-400 mb-8 tracking-widest">ASTRAX</h2>
                         </div>
@@ -2042,6 +2042,14 @@ localStorage.setItem('ax_email', data.email);
 
     // NEW: Functions to handle the offline UI and redirect
     window.showOfflinePrompt = function() {
+        // EXE: local single-player is available without an internet connection.
+        if (window.location.protocol === 'file:' && !isOfflineMode && !window.__mazeExeOfflineAutoStart) {
+            window.__mazeExeOfflineAutoStart = true;
+            const label = document.getElementById('loader-text');
+            if (label) label.innerText = 'STARTING OFFLINE CAMPAIGN...';
+            setTimeout(() => { Promise.resolve(window.playOffline()).catch(err => console.error('[Maze Escape] Offline startup:', err)); }, 0);
+            return;
+        }
         const spinner = document.getElementById('loader-spinner');
         if(spinner) spinner.classList.add('hidden');
         document.getElementById('loader-text').innerText = "NETWORK UNAVAILABLE";

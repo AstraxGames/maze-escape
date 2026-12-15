@@ -5,11 +5,11 @@
  * cache campaign assets as the game requests them.
  */
 const CACHE_PREFIX = 'maze-escape-offline-';
-const CACHE_NAME = `${CACHE_PREFIX}v2.0.1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2.0.1-css-patch1`;
 
 const CORE_ASSETS = [
   // Core rendering, loader, audio and post-processing libraries.
-  { url: 'https://cdn.tailwindcss.com', opaqueFallback: true },
+  { url: './maze-tailwind.css', opaqueFallback: false },
   { url: 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', opaqueFallback: true },
   { url: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js', opaqueFallback: true },
   { url: 'https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js', opaqueFallback: true },

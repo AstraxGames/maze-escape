@@ -116,6 +116,8 @@
                 <button id="btn-download" class="btn-base btn-download" onclick="startDownload()">Download Update</button>
             </div>
 
+            <p id="download-error" role="alert" aria-live="polite"
+               style="display:none;color:#fb7185;font-size:12px;font-weight:600;word-wrap:break-word;margin:8px 4px;"></p>
             <!-- The Progress Bar (Hidden initially) -->
             <div id="progress-wrapper" class="hidden text-left">
                 <div class="flex justify-between text-[0.65rem] font-bold text-cyan-400 uppercase tracking-widest mb-2">
@@ -135,7 +137,8 @@
 
     <!-- Electron IPC Script -->
     <script>
-        const { ipcRenderer } = require('electron');
+        // Secure Electron preload bridge; direct require('electron') is unavailable here.
+        const updater = window.mazeUpdater;
 
         // Play a synthetic futuristic blip sound
         function playClickSound() {
@@ -169,7 +172,13 @@
             progressWrapper.classList.remove('hidden');
 
             // Tell main.js to start downloading
-            ipcRenderer.send('start-download');
+            if (!updater || typeof updater.startDownload !== 'function') {
+                showDownloadError('Updater connection unavailable. Please restart the game.');
+                return;
+            }
+            const errorNotice = document.getElementById('download-error');
+            errorNotice.style.display = 'none';
+            updater.startDownload();
         }
 
         function quitApp() {
@@ -177,12 +186,23 @@
             // Optional delay so sound plays before instantly closing
             setTimeout(() => {
                 // To quit the app safely, we can send a message to main.js, or use process.exit
-                ipcRenderer.send('quit-app'); 
+                if (updater && typeof updater.quit === 'function') updater.quit(); 
             }, 150);
         }
 
         // Listen for progress updates from main.js
-        ipcRenderer.on('download-progress', (event, progressObj) => {
+        function showDownloadError(message) {
+            document.getElementById('button-group').style.display = 'flex';
+            document.getElementById('btn-download').textContent = 'Retry Download';
+            document.getElementById('progress-wrapper').classList.add('hidden');
+            const notice = document.getElementById('download-error');
+            notice.textContent = 'Download failed: ' + String(message || 'Unknown error');
+            notice.style.display = 'block';
+        }
+        if (!updater || typeof updater.onProgress !== 'function') {
+            showDownloadError('Updater connection unavailable. Restart the game.');
+        } else {
+        updater.onProgress((progressObj) => {
             const percent = progressObj.percent.toFixed(1);
             const speedMB = (progressObj.bytesPerSecond / 1048576).toFixed(2); // Convert to MB/s
             const transferredMB = (progressObj.transferred / 1048576).toFixed(1);
@@ -201,6 +221,10 @@
                 document.getElementById('size-text').innerText = '';
             }
         });
+        if (typeof updater.onError === 'function') {
+            updater.onError(message => showDownloadError(message));
+        }
+        }
     </script>
 </body>
 </html>
