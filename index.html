@@ -68,18 +68,18 @@
 
     <!-- External Libraries -->
     <link rel="stylesheet" href="./maze-tailwind.css">
-    <script src="./vendor/three/three.min.js"></script>
-    <script src="./vendor/three/loaders/GLTFLoader.js"></script>
-    <script src="./vendor/tone/Tone.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <!-- Post-processing pipeline (bloom / grade / AA) for HD visual pass -->
-    <script src="./vendor/three/shaders/CopyShader.js"></script>
-    <script src="./vendor/three/shaders/LuminosityHighPassShader.js"></script>
-<script src="./vendor/three/shaders/GammaCorrectionShader.js"></script>
-    <script src="./vendor/three/postprocessing/Pass.js"></script>
-    <script src="./vendor/three/postprocessing/ShaderPass.js"></script>
-    <script src="./vendor/three/postprocessing/EffectComposer.js"></script>
-    <script src="./vendor/three/postprocessing/RenderPass.js"></script>
-    <script src="./vendor/three/postprocessing/UnrealBloomPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/Pass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
     
     <style>
         :root {
@@ -201,16 +201,26 @@ img {
         
         #profile-menu .gta-menu { max-height: 95vh; }
 
-        .aaa-store-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; padding: 16px 8px; }
-        .aaa-store-card { background: linear-gradient(145deg, rgba(20,20,30,0.9), rgba(10,10,15,0.9)); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 16px 12px; text-align: center; position: relative; overflow: hidden; transition: all 0.2s; display: flex; flex-direction: column; justify-content: space-between; min-height: 170px; }
-        .aaa-store-card:hover { border-color: #22d3ee; transform: translateY(-3px); box-shadow: 0 8px 25px rgba(34, 211, 238, 0.15); }
-        .aaa-store-card.owned { border-color: #10b981; background: linear-gradient(145deg, rgba(16,185,129,0.1), rgba(10,10,15,0.9)); }
-        .aaa-store-card.equipped { border-color: #f59e0b; box-shadow: 0 0 20px rgba(245, 158, 11, 0.2); background: linear-gradient(145deg, rgba(245,158,11,0.1), rgba(10,10,15,0.9));}
-        .aaa-icon-wrapper { font-size: 3rem; margin-bottom: 12px; filter: drop-shadow(0 0 10px rgba(255,255,255,0.2)); }
-        .aaa-item-title { font-weight: 900; text-transform: uppercase; font-size: 0.8rem; color: #fff; letter-spacing: 1px; margin-bottom: 12px; line-height: 1.2; }
-        .aaa-btn-equip { background: rgba(255,255,255,0.1); color: #fff; font-weight: 900; font-size: 0.75rem; padding: 8px; border-radius: 4px; cursor: pointer; text-transform: uppercase; width: 100%; transition: 0.2s; border: 1px solid rgba(255,255,255,0.2); letter-spacing: 1px;}
-        .aaa-btn-equip:hover { background: rgba(255,255,255,0.2); border-color: #fff; }
-        .aaa-btn-equipped { background: transparent; color: #f59e0b; font-weight: 900; font-size: 0.75rem; padding: 8px; border-radius: 4px; text-transform: uppercase; width: 100%; border: 1px solid #f59e0b; cursor: default; letter-spacing: 1px;}
+        .aaa-store-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; padding:16px 8px; }
+        .aaa-store-card { --store-accent:#22d3ee; min-width:0; min-height:300px; padding:10px; border:1px solid rgba(148,163,184,.20); border-radius:12px; background:linear-gradient(155deg,rgba(19,31,48,.98),rgba(5,10,19,.98) 72%); box-shadow:0 14px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05); text-align:center; position:relative; overflow:hidden; transition:transform .2s,border-color .2s,box-shadow .2s; display:flex; flex-direction:column; justify-content:space-between; }
+        .aaa-store-card::before { content:""; position:absolute; width:180px; height:180px; top:-90px; left:50%; transform:translateX(-50%); border-radius:50%; background:radial-gradient(circle,rgba(34,211,238,.18),transparent 68%); pointer-events:none; }
+        .aaa-store-card:hover { border-color:var(--store-accent); transform:translateY(-3px); box-shadow:0 18px 38px rgba(0,0,0,.48),0 0 24px rgba(34,211,238,.12); }
+        .aaa-store-card[data-character="ninja"] { --store-accent:#a78bfa; }
+        .aaa-store-card[data-character="soldier"] { --store-accent:#4ade80; }
+        .aaa-store-card[data-character="gold"] { --store-accent:#fbbf24; }
+        .aaa-store-card.equipped { border-color:var(--store-accent); box-shadow:0 0 0 1px var(--store-accent),0 0 24px color-mix(in srgb,var(--store-accent) 22%,transparent); }
+        .aaa-character-stage { height:174px; margin:-1px -1px 10px; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:9px; border:1px solid rgba(148,163,184,.13); background:radial-gradient(ellipse at 50% 75%,rgba(62,93,122,.32),rgba(5,12,23,.18) 56%,rgba(2,6,14,.55)); }
+        .aaa-character-stage::after { content:""; position:absolute; left:15%; right:15%; bottom:10px; height:17px; border-radius:50%; background:rgba(0,0,0,.45); filter:blur(8px); }
+        .aaa-character-art { position:relative; z-index:1; width:100%; height:100%; object-fit:contain; padding:2px 8px 0; filter:drop-shadow(0 10px 13px rgba(0,0,0,.55)); }
+        .aaa-character-art.fallback { width:90px; height:100px; }
+        .aaa-character-tag { position:absolute; z-index:2; top:8px; left:8px; padding:4px 7px; border:1px solid rgba(103,232,249,.28); border-radius:4px; background:rgba(2,10,20,.78); color:#a5f3fc; font-size:8px; font-weight:950; letter-spacing:.13em; }
+        .aaa-character-tag.vip { border-color:rgba(251,191,36,.42); color:#fcd34d; }
+        .aaa-item-title { margin:3px 0 5px; color:#f8fafc; font-size:.79rem; font-weight:950; letter-spacing:.10em; line-height:1.2; text-transform:uppercase; }
+        .aaa-item-description { min-height:29px; margin:0 2px 12px; color:#8395aa; font-size:.58rem; font-weight:700; line-height:1.45; letter-spacing:.035em; }
+        .aaa-btn-equip { width:100%; padding:10px 8px; border:1px solid rgba(148,200,220,.30); border-radius:6px; background:linear-gradient(100deg,rgba(8,145,178,.24),rgba(30,64,85,.32)); color:#e6fbff; font-size:.65rem; font-weight:950; letter-spacing:.12em; text-transform:uppercase; cursor:pointer; transition:filter .18s,border-color .18s,transform .18s; }
+        .aaa-btn-equip:hover { border-color:var(--store-accent); filter:brightness(1.25); transform:translateY(-1px); }
+        .aaa-btn-equipped { width:100%; padding:10px 8px; border:1px solid var(--store-accent); border-radius:6px; background:rgba(245,158,11,.09); color:#fcd34d; font-size:.63rem; font-weight:950; letter-spacing:.10em; text-transform:uppercase; cursor:default; }
+        .aaa-btn-equip:disabled { opacity:.55; cursor:not-allowed; transform:none; }
 
         /* MMO Powerup Inventory UI */
         #powerup-inventory { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; pointer-events: none; z-index: 50; }
@@ -866,6 +876,39 @@ img {
         body.mobile-device #mobile-controls {touch-action:none;}
         /* v2.0.1 controls: responsive and modestly transparent without hiding the icons. */
         body.mobile-device #mobile-control-hint {pointer-events:none;}
+
+
+        /* v2.0.3 scoreboard alignment fix: neutralize Tailwind's independent translate utility
+           and center the entire three-column scoreboard against its containing viewport. */
+        #pvp-scoreboard {
+            position: fixed !important;
+            top: 14px !important;
+            left: 50% !important;
+            right: auto !important;
+            bottom: auto !important;
+            margin: 0 !important;
+            translate: none !important;
+            transform: translate3d(-50%, 0, 0) !important;
+            transform-origin: top center !important;
+            width: min(410px, calc(100% - 28px)) !important;
+            max-width: calc(100% - 28px) !important;
+            box-sizing: border-box !important;
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr) !important;
+            align-items: stretch !important;
+        }
+        #pvp-scoreboard > .pvp-score-you { grid-column: 1; min-width: 0; }
+        #pvp-scoreboard > .pvp-score-center { grid-column: 2; min-width: 0; }
+        #pvp-scoreboard > .pvp-score-opponent { grid-column: 3; min-width: 0; }
+
+        @media (max-width: 520px) {
+            #pvp-scoreboard {
+                top: 9px !important;
+                width: calc(100% - 18px) !important;
+                max-width: calc(100% - 18px) !important;
+                grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr) !important;
+            }
+        }
 </style>
 </head>
 <body>
@@ -1267,7 +1310,7 @@ img {
                         <div class="gta-menu-header">Credits</div>
                         <div class="text-center p-8 flex-grow flex flex-col justify-center">
                             <h1 class="text-3xl md:text-4xl font-black text-white mb-2 tracking-wider">MAZE ESCAPE</h1>
-                            <p class="text-gray-400 font-bold mb-6 text-lg">v2.0.2</p>
+                            <p class="text-gray-400 font-bold mb-6 text-lg">v2.0.3</p>
                             <p class="text-gray-300 font-bold mb-2">Developed by</p>
                             <h2 class="text-2xl font-black text-cyan-400 mb-8 tracking-widest">ASTRAX</h2>
                         </div>
@@ -2042,14 +2085,6 @@ localStorage.setItem('ax_email', data.email);
 
     // NEW: Functions to handle the offline UI and redirect
     window.showOfflinePrompt = function() {
-        // EXE: local single-player is available without an internet connection.
-        if (window.location.protocol === 'file:' && !isOfflineMode && !window.__mazeExeOfflineAutoStart) {
-            window.__mazeExeOfflineAutoStart = true;
-            const label = document.getElementById('loader-text');
-            if (label) label.innerText = 'STARTING OFFLINE CAMPAIGN...';
-            setTimeout(() => { Promise.resolve(window.playOffline()).catch(err => console.error('[Maze Escape] Offline startup:', err)); }, 0);
-            return;
-        }
         const spinner = document.getElementById('loader-spinner');
         if(spinner) spinner.classList.add('hidden');
         document.getElementById('loader-text').innerText = "NETWORK UNAVAILABLE";
@@ -2566,25 +2601,102 @@ localStorage.setItem('ax_email', data.email);
         'gold': { name: 'AstraX VIP', icon: '👑' }
     };
 
+   let characterPreviewImages = null;
+
+   function createCharacterPreviewImages() {
+       if (characterPreviewImages) return characterPreviewImages;
+       characterPreviewImages = {};
+       let previewRenderer = null;
+       try {
+           const canvas = document.createElement('canvas');
+           previewRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+           previewRenderer.setPixelRatio(1);
+           previewRenderer.setSize(256, 256, false);
+           previewRenderer.setClearColor(0x000000, 0);
+           previewRenderer.toneMapping = renderer.toneMapping;
+           previewRenderer.toneMappingExposure = renderer.toneMappingExposure;
+           const previewScene = new THREE.Scene();
+           previewScene.add(new THREE.HemisphereLight(0xe9f7ff, 0x17243a, 2.0));
+           const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+           keyLight.position.set(-3.5, 5, 5);
+           previewScene.add(keyLight);
+           const rimLight = new THREE.DirectionalLight(0x45d9ed, 1.1);
+           rimLight.position.set(3, 3, -4);
+           previewScene.add(rimLight);
+           const previewCamera = new THREE.PerspectiveCamera(29, 1, 0.1, 30);
+           previewCamera.position.set(0, 1.75, 6.7);
+           previewCamera.lookAt(0, 1.18, 0);
+
+           for (const id of Object.keys(availableCharacters)) {
+               const model = createBoy(false, true);
+               applyCharacterSkin(model, id);
+               if (model.userData.sprayCan) model.userData.sprayCan.visible = false;
+               if (model.userData.sprayParticles) model.userData.sprayParticles.visible = false;
+               model.rotation.y = 0.16;
+               previewScene.add(model);
+               previewRenderer.render(previewScene, previewCamera);
+               characterPreviewImages[id] = canvas.toDataURL('image/webp', 0.86);
+               previewScene.remove(model);
+               model.traverse(child => {
+                   if (child.geometry && child.geometry.dispose) child.geometry.dispose();
+                   if (child.material) {
+                       const materials = Array.isArray(child.material) ? child.material : [child.material];
+                       materials.forEach(material => material.dispose && material.dispose());
+                   }
+               });
+           }
+       } catch (error) {
+           console.warn('[Maze Escape] 3D store previews unavailable; using compact fallback icons:', error);
+       } finally {
+           if (previewRenderer) {
+               previewRenderer.dispose();
+               if (previewRenderer.forceContextLoss) previewRenderer.forceContextLoss();
+           }
+       }
+       return characterPreviewImages;
+   }
+
    window.renderCharacters = function() {
        const grid = document.getElementById('dynamic-chars');
        if (!grid) return;
+       const previews = createCharacterPreviewImages();
        grid.replaceChildren();
        for (const [id,item] of Object.entries(availableCharacters)) {
            const isEquipped = userProfile.equippedChar === id;
            const restricted = id === 'gold' && !userProfile.isSupporter;
            const card = document.createElement('div');
            card.className = 'aaa-store-card' + (isEquipped ? ' equipped' : '');
-           const avatar = document.createElement('div');
-           avatar.className = 'aaa-icon-wrapper'; avatar.textContent = item.icon;
+           card.dataset.character = id;
+
+           const stage = document.createElement('div');
+           stage.className = 'aaa-character-stage';
+           const art = document.createElement('img');
+           art.className = 'aaa-character-art';
+           art.alt = item.name + ' character preview';
+           art.decoding = 'async';
+           if (previews[id]) art.src = previews[id];
+           else { art.classList.add('fallback'); art.alt = item.icon + ' ' + item.name; art.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 180"><rect width="160" height="180" fill="#0b1728"/><text x="80" y="112" text-anchor="middle" font-size="74">${item.icon}</text></svg>`); }
+           stage.appendChild(art);
+
+           const tag = document.createElement('span');
+           tag.className = 'aaa-character-tag' + (id === 'gold' ? ' vip' : '');
+           tag.textContent = id === 'gold' ? 'VIP EXCLUSIVE' : (id === 'default' ? 'STARTER' : 'CHARACTER');
+           stage.appendChild(tag);
+
            const title = document.createElement('div');
-           title.className = 'aaa-item-title'; title.textContent = item.name;
+           title.className = 'aaa-item-title';
+           title.textContent = item.name;
+           const description = document.createElement('div');
+           description.className = 'aaa-item-description';
+           description.textContent = id === 'gold' ? 'AstraX supporter character' : (id === 'default' ? 'Your original Maze Escape character' : 'Unlockable character appearance');
+
            const button = document.createElement('button'); button.type='button';
            button.className = isEquipped ? 'aaa-btn-equipped' : 'aaa-btn-equip';
-           button.textContent = restricted ? 'Supporter Only' : (isEquipped ? 'Equipped' : 'Select');
+           button.textContent = restricted ? 'Supporter Only' : (isEquipped ? 'Currently Equipped' : 'Equip Character');
            button.disabled = isEquipped || restricted;
            button.addEventListener('click', () => window.equipCharacter(id));
-           card.append(avatar, title, button); grid.appendChild(card);
+           card.append(stage, title, description, button);
+           grid.appendChild(card);
        }
    };
 
@@ -3473,10 +3585,84 @@ localStorage.setItem('ax_email', data.email);
         }
     }
 
+    // Resolve local assets consistently in the browser and in Electron packages.
+    // Electron Builder may place app files inside app.asar or extraResources beside it.
+    function resolveMazeAssetURL(relativePath) {
+        const cleanPath = String(relativePath || '').replace(/^[/\\]+/, '').replace(/\\/g, '/');
+        try {
+            const nodeRequire = (typeof require === 'function') ? require :
+                (typeof window.require === 'function' ? window.require : null);
+            const nodeProcess = (typeof process !== 'undefined') ? process : window.process;
+            if (nodeRequire && nodeProcess && nodeProcess.versions && nodeProcess.versions.electron) {
+                const fs = nodeRequire('fs');
+                const path = nodeRequire('path');
+                const url = nodeRequire('url');
+                const baseFile = url.fileURLToPath(document.baseURI);
+                const appDirectory = path.dirname(baseFile);
+                const roots = [appDirectory];
+                if (nodeProcess.resourcesPath) {
+                    roots.push(nodeProcess.resourcesPath);
+                    roots.push(path.join(nodeProcess.resourcesPath, 'app.asar'));
+                    roots.push(path.join(nodeProcess.resourcesPath, 'app.asar.unpacked'));
+                    roots.push(path.join(nodeProcess.resourcesPath, 'app'));
+                }
+                for (const root of roots) {
+                    const candidate = path.resolve(root, cleanPath);
+                    try {
+                        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+                            return url.pathToFileURL(candidate).href;
+                        }
+                    } catch (_) {}
+                }
+            }
+        } catch (error) {
+            console.warn('[Maze Escape] Electron asset path lookup unavailable:', error);
+        }
+        return new URL(cleanPath, document.baseURI).href;
+    }
+
+    function loadMmoLoadingArtwork() {
+        const screen = document.getElementById('mmo-loading-screen');
+        if (!screen || screen.dataset.artworkResolved === 'true') return;
+        screen.dataset.artworkResolved = 'true';
+        screen.style.backgroundColor = '#050912';
+
+        const candidates = [
+            resolveMazeAssetURL('images/load.jpg'),
+            'https://mazeescape.astraxgames.com/images/load.jpg'
+        ].filter((value, index, all) => value && all.indexOf(value) === index);
+
+        let index = 0;
+        const tryNext = () => {
+            if (index >= candidates.length) {
+                console.error('[Maze Escape] MMO loading artwork could not be loaded from the packaged app or game website.', candidates);
+                screen.style.backgroundImage = 'radial-gradient(ellipse at center, #172337 0%, #050912 72%)';
+                screen.dataset.artworkResolved = 'false';
+                return;
+            }
+            const source = candidates[index++];
+            const probe = new Image();
+            probe.onload = () => {
+                screen.style.backgroundImage = `url("${source.replace(/"/g, '%22')}")`;
+                screen.style.backgroundPosition = 'center';
+                screen.style.backgroundSize = 'cover';
+                screen.style.backgroundRepeat = 'no-repeat';
+                console.info('[Maze Escape] MMO loading artwork loaded:', source);
+            };
+            probe.onerror = () => {
+                console.warn('[Maze Escape] MMO loading artwork path failed:', source);
+                tryNext();
+            };
+            probe.src = source;
+        };
+        tryNext();
+    }
+
     async function joinOnlineLobby(specificRoomId = null) {
         const joinGeneration = ++mmoJoinGeneration;
         document.getElementById('main-menu-layer').classList.add('hidden');
         const loadScreen = document.getElementById('mmo-loading-screen');
+        loadMmoLoadingArtwork();
         const loadBar = document.getElementById('mmo-loading-bar');
 
         loadScreen.classList.remove('hidden'); loadScreen.classList.add('flex');
@@ -3938,7 +4124,7 @@ localStorage.setItem('ax_email', data.email);
         if (botData.isGrounded && Math.random() < 0.02 && distToPlayer < 8 && !keys.crouch) {
             botData.velocityY = 12; 
             botData.isGrounded = false;
-            if(window.gameSettings.sound.sfx > 0) { jumpSound.currentTime = 0; jumpSound.play().catch(e=>{}); }
+            if(window.gameSettings.sound.sfx > 0) { jumpSound.currentTime = 0; jumpSound.play().catch(e => console.warn('[Maze Escape] Jump sound playback failed:', e)); }
         }
 
         // 3. PATHFINDING
@@ -4117,8 +4303,14 @@ localStorage.setItem('ax_email', data.email);
                     for(let id in data.players) {
                         if(id !== mySessionId) {
                             const pData = data.players[id];
-                            if(!remotePlayers[id]) { createHologram(id, pData.wpn, pData.char, pData.name, pData.isSupporter); gtaNotify("Match Started! First to 15!"); }
-                            else if ((remotePlayers[id].wpn !== pData.wpn || remotePlayers[id].char !== pData.char) && remoteMeshes[id]) { applyWeaponMesh(remoteMeshes[id], pData.wpn); applyCharacterSkin(remoteMeshes[id], pData.char); }
+                            const previousRemote = remotePlayers[id];
+                            if(!previousRemote) { createHologram(id, pData.wpn, pData.char, pData.name, pData.isSupporter); gtaNotify("Match Started! First to 15!"); }
+                            else {
+                                if ((previousRemote.wpn !== pData.wpn || previousRemote.char !== pData.char) && remoteMeshes[id]) { applyWeaponMesh(remoteMeshes[id], pData.wpn); applyCharacterSkin(remoteMeshes[id], pData.char); }
+                                if (pvpState === 'playing' && Number(pData.hp) < Number(previousRemote.hp)) {
+                                    startPvpHitReaction(remoteMeshes[id]);
+                                }
+                            }
                             remotePlayers[id] = pData;
                             if (pData.name) pvpOpponentDisplayName = pData.name;
                             enemyScore = pData.score || 0;
@@ -4126,7 +4318,13 @@ localStorage.setItem('ax_email', data.email);
                             if((enemyScore >= 15 || myScore >= 15) && pvpState === 'playing') { endPvP(myScore >= 15); }
                         } else {
                             const serverHP = data.players[id].hp;
-                            if(serverHP < myHP && serverHP > 0) { myHP = serverHP; triggerDamageFlash(); updateHPBar(); } 
+                            if(serverHP < myHP && serverHP > 0) {
+                                myHP = serverHP;
+                                const attackerId = Object.keys(data.players).find(otherId => otherId !== mySessionId);
+                                applyPvpKnockbackFrom(attackerId ? remoteMeshes[attackerId] : null);
+                                triggerDamageFlash();
+                                updateHPBar();
+                            } 
                             else if (serverHP <= 0 && !isDead && pvpState === 'playing') { 
                                 myHP = 0; isDead = true; updateHPBar();
                                 
@@ -4157,14 +4355,58 @@ localStorage.setItem('ax_email', data.email);
         });
     }
 
-    let screenShakeTime = 0; // FATHER: Tracks how long the camera should tremble!
+    let screenShakeTime = 0; // Tracks short camera impacts when the player takes damage.
+    const pvpKnockbackVelocity = new THREE.Vector3();
+    let pvpKnockbackTime = 0;
+
+    function startPvpHitReaction(target) {
+        if (!target || !target.userData) return;
+        target.userData.pvpHitReactTime = 0.28;
+        target.userData.pvpHitReactDuration = 0.28;
+    }
+
+    function updatePvpHitReactionPose(target, dt) {
+        if (!target || !target.userData) return;
+        const data = target.userData;
+        const previous = Number(data.pvpHitReactApplied) || 0;
+        if (data.body) data.body.rotation.x += previous * 0.20;
+        if (data.head) data.head.rotation.x -= previous * 0.10;
+        if (data.leftArm) data.leftArm.rotation.z -= previous * 0.34;
+        if (data.rightArm) data.rightArm.rotation.z += previous * 0.42;
+
+        let pulse = 0;
+        if (data.pvpHitReactTime > 0) {
+            data.pvpHitReactTime = Math.max(0, data.pvpHitReactTime - dt);
+            const duration = Math.max(0.01, Number(data.pvpHitReactDuration) || 0.28);
+            const progress = 1 - data.pvpHitReactTime / duration;
+            pulse = Math.sin(Math.PI * Math.min(1, Math.max(0, progress)));
+        }
+        data.pvpHitReactApplied = pulse;
+        if (data.body) data.body.rotation.x -= pulse * 0.20;
+        if (data.head) data.head.rotation.x += pulse * 0.10;
+        if (data.leftArm) data.leftArm.rotation.z += pulse * 0.34;
+        if (data.rightArm) data.rightArm.rotation.z -= pulse * 0.42;
+    }
+
+    function applyPvpKnockbackFrom(attackerMesh) {
+        if (gameMode !== 'pvp_1v1' || !attackerMesh) return;
+        const direction = new THREE.Vector3().subVectors(player.position, attackerMesh.position);
+        direction.y = 0;
+        if (direction.lengthSq() < 0.0001) {
+            direction.set(Math.sin(camAzimuth), 0, Math.cos(camAzimuth));
+        }
+        direction.normalize();
+        pvpKnockbackVelocity.addScaledVector(direction, 5.2);
+        pvpKnockbackTime = 0.22;
+    }
     
     function triggerDamageFlash() { 
         const flash = document.getElementById('damage-overlay'); 
-        flash.style.opacity = '1'; 
-        if(audioInitialized && window.gameSettings.sound.sfx > 0) hitSynth.triggerAttackRelease('C3', '8n'); 
-        screenShakeTime = 0.3;
-lastDamageTime = Date.now();
+        if (flash) flash.style.opacity = '1';
+        if(audioInitialized && window.gameSettings.sound.sfx > 0) hitSynth.triggerAttackRelease('C3', '8n');
+        screenShakeTime = Math.max(screenShakeTime, 0.34);
+        if (gameMode === 'pvp_1v1') startPvpHitReaction(player);
+        lastDamageTime = Date.now();
 
 const vignette = document.getElementById('cinematic-vignette');
 
@@ -4883,7 +5125,7 @@ function createHologram(
         if(playerGroup.userData.body) playerGroup.userData.body.material.color.setHex(colors.shirt);
     }
 
-    function createBoy(isLocal = true) {
+    function createBoy(isLocal = true, isPreview = false) {
         const g = new THREE.Group();
         const skin = new THREE.MeshStandardMaterial({color:0xffdcb1,roughness:0.35,envMapIntensity:1.5});
         const shirt = new THREE.MeshStandardMaterial({color:0x2563eb,roughness:0.4,envMapIntensity:1.2});
@@ -4978,23 +5220,25 @@ function createHologram(
 
         // Existing spray can and particles are retained unchanged.
         const sprayCanGrp = new THREE.Group();
-        gltfLoader.load(
-            'models/lubricant_spray_1k/lubricant_spray_1k.gltf',
-            (gltf) => {
-                const sprayModel = gltf.scene;
-                sprayModel.scale.set(1.5, 1.5, 1.5);
-                sprayModel.position.set(0, 0, -0.05);
-                sprayModel.traverse(child => {
-                    if (child.isMesh) {
-                        child.castShadow = true;
-                        child.receiveShadow = true;
-                    }
-                });
-                sprayCanGrp.add(sprayModel);
-            },
-            undefined,
-            error => console.error('Spray model load failed:', error)
-        );
+        if (!isPreview) {
+            gltfLoader.load(
+                'models/lubricant_spray_1k/lubricant_spray_1k.gltf',
+                (gltf) => {
+                    const sprayModel = gltf.scene;
+                    sprayModel.scale.set(1.5, 1.5, 1.5);
+                    sprayModel.position.set(0, 0, -0.05);
+                    sprayModel.traverse(child => {
+                        if (child.isMesh) {
+                            child.castShadow = true;
+                            child.receiveShadow = true;
+                        }
+                    });
+                    sprayCanGrp.add(sprayModel);
+                },
+                undefined,
+                error => console.error('Spray model load failed:', error)
+            );
+        }
 
         const pGeo = new THREE.BufferGeometry();
         const pCount = 150;
@@ -5028,6 +5272,16 @@ function createHologram(
 
         if (isLocal) {
             const fl = new THREE.SpotLight(0xddeeff, 3.5, 90, Math.PI / 4, 0.6, 1.5);
+            // The flashlight needs its own shadow map so maze walls physically block its beam.
+            fl.castShadow = true;
+            fl.shadow.mapSize.set(1024, 1024);
+            fl.shadow.camera.near = 0.1;
+            fl.shadow.camera.far = 90;
+            fl.shadow.camera.fov = 90;
+            fl.shadow.camera.updateProjectionMatrix();
+            fl.shadow.bias = -0.00015;
+            fl.shadow.normalBias = 0.025;
+            fl.shadow.radius = 2;
             fl.position.set(0, 2.1, 0.4);
             fl.target.position.set(0, 2.1, 10);
             g.add(fl);
@@ -5920,13 +6174,16 @@ wallMat.needsUpdate = true;
         // 2. Shadows Logic, Father
         let shadowSetting = s.graphics.shadows || 'high';
         const visionShadowSetting = s.graphics.visionShadows || 'follow';
-        renderer.shadowMap.enabled = (shadowSetting !== 'off');
+        // Keep shadow rendering on for flashlight occlusion; only the directional sunlight shadow
+        // follows the user's global shadow-quality toggle.
+        renderer.shadowMap.enabled = true;
+        dirLight.castShadow = (shadowSetting !== 'off');
         if (isMobileDevice) for (const chunk of mobileWallChunks) {
-            chunk.mesh.castShadow = renderer.shadowMap.enabled;
-            chunk.mesh.receiveShadow = renderer.shadowMap.enabled;
+            chunk.mesh.castShadow = true;
+            chunk.mesh.receiveShadow = true;
         }
-        if(instancedWalls) { instancedWalls.castShadow = renderer.shadowMap.enabled; instancedWalls.receiveShadow = renderer.shadowMap.enabled; }
-        if(typeof ground !== 'undefined' && ground) ground.receiveShadow = renderer.shadowMap.enabled;
+        if(instancedWalls) { instancedWalls.castShadow = true; instancedWalls.receiveShadow = true; }
+        if(typeof ground !== 'undefined' && ground) ground.receiveShadow = true;
         
         if (renderer.shadowMap.enabled) {
             let sSize = 2048; // existing Shadow Quality behavior
@@ -6151,8 +6408,8 @@ wallMat.needsUpdate = true;
             }
             for(const chunk of chunks.values()) {
                 const mesh = new THREE.InstancedMesh(wallGeo,wallMat,chunk.walls.length);
-                mesh.castShadow = window.gameSettings.graphics.shadows !== 'off';
-                mesh.receiveShadow = mesh.castShadow;
+                mesh.castShadow = true; // Required for flashlight wall occlusion.
+                mesh.receiveShadow = true;
                 chunk.walls.forEach(([x,y],i)=>{
                     dummy.position.set(x*CELL_SIZE,WALL_H/2-WALL_SINK,y*CELL_SIZE);
                     dummy.scale.set(1,1,1);
@@ -6167,8 +6424,8 @@ wallMat.needsUpdate = true;
             updateMobileWallVisibility(true);
         } else {
             instancedWalls = new THREE.InstancedMesh(wallGeo, wallMat, wallCount);
-            instancedWalls.castShadow = window.gameSettings.graphics.shadows !== 'off';
-            instancedWalls.receiveShadow = instancedWalls.castShadow;
+            instancedWalls.castShadow = true; // Required for flashlight wall occlusion.
+            instancedWalls.receiveShadow = true;
             let i=0;
             for(let y=0;y<mazeHeight;y++) for(let x=0;x<mazeWidth;x++) if(mazeGrid[y][x]===1) {
                 dummy.position.set(x*CELL_SIZE,WALL_H/2-WALL_SINK,y*CELL_SIZE);
@@ -6739,7 +6996,7 @@ wallMat.needsUpdate = true;
         } else {
             if (!isDead && !isMenuOpen && keys.jump && isGrounded && !keys.crouch) {
                 velocityY = 12; isGrounded = false; 
-                if(window.gameSettings.sound.sfx > 0) { jumpSound.currentTime = 0; jumpSound.play().catch(e=>{}); }
+                if(window.gameSettings.sound.sfx > 0) { jumpSound.currentTime = 0; jumpSound.play().catch(e => console.warn('[Maze Escape] Jump sound playback failed:', e)); }
             }
             player.position.y += velocityY * dt;
             if (player.position.y > localGroundY) { velocityY -= 35 * dt; isGrounded = false; } 
@@ -6793,11 +7050,16 @@ wallMat.needsUpdate = true;
                 }
             }
 
-
-
-
-
-
+            // Short PvP knockback impulse; resolve each axis against the maze so it cannot push through walls.
+            if (gameMode === 'pvp_1v1' && pvpKnockbackTime > 0 && !isDead) {
+                pvpKnockbackTime = Math.max(0, pvpKnockbackTime - dt);
+                const pushX = pvpKnockbackVelocity.x * dt;
+                const pushZ = pvpKnockbackVelocity.z * dt;
+                if (Math.abs(pushX) > 0.0001 && !checkCollision(player.position.x + pushX, player.position.z)) player.position.x += pushX;
+                if (Math.abs(pushZ) > 0.0001 && !checkCollision(player.position.x, player.position.z + pushZ)) player.position.z += pushZ;
+                pvpKnockbackVelocity.multiplyScalar(Math.exp(-12 * dt));
+                if (pvpKnockbackTime <= 0.001) pvpKnockbackVelocity.set(0, 0, 0);
+            }
 
             
             if(gameMode !== 'pvp_1v1' && !isFlyMode) {
@@ -6870,6 +7132,7 @@ wallMat.needsUpdate = true;
                 //we only lerp the bounce in 3rd person!
                 if(player.userData.flashlight && cameraMode === 'thirdPerson') { player.userData.flashlight.position.y = THREE.MathUtils.lerp(player.userData.flashlight.position.y, 2.1, 10*dt); player.userData.flashlight.target.position.y = THREE.MathUtils.lerp(player.userData.flashlight.target.position.y, 2.1, 10*dt); }
             }
+            if (gameMode === 'pvp_1v1') updatePvpHitReactionPose(player, dt);
         }
         
         updateCamera(dt);
@@ -7047,6 +7310,7 @@ wallMat.needsUpdate = true;
                     mesh.userData.rightArm.rotation.y = THREE.MathUtils.lerp(mesh.userData.rightArm.rotation.y, 0, dt * 12);
                 }
             }
+            if (gameMode === 'pvp_1v1') updatePvpHitReactionPose(mesh, dt);
         }
         if (voiceChat.isActive) voiceChat.updateVolumes(player.position, remoteMeshes);
     }
@@ -7149,8 +7413,18 @@ wallMat.needsUpdate = true;
   let audioInitialized = false; let footstepSynth, nightSynth, swingSynth, hitSynth;
     
    
-    let jumpSound = new Audio("audio/jump.mp3");
-    let spraySound = new Audio("audio/spray.mp3");
+    let jumpSound = new Audio(resolveMazeAssetURL('audio/jump.mp3'));
+    jumpSound.preload = 'auto';
+    jumpSound.addEventListener('error', () => {
+        console.warn('[Maze Escape] Packaged jump sound failed to load:', jumpSound.currentSrc || jumpSound.src, jumpSound.error);
+        if (jumpSound.dataset.remoteFallback !== 'true') {
+            jumpSound.dataset.remoteFallback = 'true';
+            jumpSound.src = 'https://mazeescape.astraxgames.com/audio/jump.mp3';
+            jumpSound.load();
+        }
+    });
+    let spraySound = new Audio(resolveMazeAssetURL('audio/spray.mp3'));
+    spraySound.preload = 'auto';
 
     async function initAudio() {
         if (audioInitialized) return;
